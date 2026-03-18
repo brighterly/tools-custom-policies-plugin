@@ -1,0 +1,59 @@
+<idea-plugin>
+    <id>com.brighterly.custom-policy-navigator</id>
+    <name>Laravel Custom Policy Navigator</name>
+    <vendor email="dev@brighterly.com" url="https://brighterly.com">Brighterly</vendor>
+
+    <description><![CDATA[
+    Provides navigation and autocomplete for Laravel custom policies assigned via SetCustomPolicy middleware.
+
+    Features:
+    - Cmd+Click on any ability string in ->can('ability', 'binding') to jump to the policy method
+    - Autocomplete for ability names and binding names, scoped to the current route group
+    - Configurable path to policy-index.json (Settings → Tools → Custom Policy Navigator)
+    - One-click index reload without restarting the IDE
+    ]]></description>
+
+    <depends>com.jetbrains.php</depends>
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+
+        <!-- Core navigation and completion -->
+        <completion.contributor
+            language="PHP"
+            implementationClass="com.brighterly.custompolicy.CustomPolicyCompletionContributor"/>
+
+        <gotoDeclarationHandler
+            implementation="com.brighterly.custompolicy.CustomPolicyGotoDeclarationHandler"/>
+
+        <!-- Persistent project-level settings -->
+        <projectService
+            serviceImplementation="com.brighterly.custompolicy.PolicyPluginSettings"/>
+
+        <!-- Settings page: Settings → Tools → Custom Policy Navigator -->
+        <projectConfigurable
+            instance="com.brighterly.custompolicy.PolicyPluginSettingsConfigurable"
+            displayName="Custom Policy Navigator"
+            parentId="tools"
+            id="com.brighterly.custompolicy.settings"/>
+
+        <!-- Notification group for reload confirmations -->
+        <notificationGroup
+            id="Policy Navigator"
+            displayType="BALLOON"
+            isLogByDefault="false"/>
+
+    </extensions>
+
+    <actions>
+        <!-- Accessible via Find Action (Cmd+Shift+A) or Tools menu -->
+        <action
+            id="com.brighterly.custompolicy.ReloadPolicyIndex"
+            class="com.brighterly.custompolicy.ReloadPolicyIndexAction"
+            text="Reload Policy Index"
+            description="Clear and reload the policy-index.json cache"
+            icon="AllIcons.Actions.Refresh">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

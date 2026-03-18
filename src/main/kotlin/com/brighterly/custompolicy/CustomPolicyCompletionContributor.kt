@@ -155,19 +155,20 @@ class CustomPolicyCompletionProvider : CompletionProvider<CompletionParameters>(
 
         // Prefer bindings from the current file's route group
         val mapInfo = index.findMapForFile(relativeFilePath)
-        val bindings = if (mapInfo != null) {
+        val bindings: List<BindingCompletionItem> = if (mapInfo != null) {
             mapInfo.bindings.entries.map { (name, policyClass) ->
                 BindingCompletionItem(name, policyClass, mapInfo.namespace)
             }
         } else {
             // No strict map match — pick the map whose namespace best matches the file path,
             // falling back to all bindings only when no namespace preference can be inferred
-            val preferredMap = index.policyMaps.values.firstOrNull { mi ->
-                mi.namespace != null && PolicyIndex.nsMatchesPath(mi.namespace, relativeFilePath)
-            }
-            preferredMap?.bindings?.entries?.map { (name, policyClass) ->
-                BindingCompletionItem(name, policyClass, preferredMap.namespace)
-            } ?: index.allBindings()
+//            val preferredMap = index.policyMaps.values.firstOrNull { mi ->
+//                mi.namespace != null && PolicyIndex.nsMatchesPath(mi.namespace, relativeFilePath)
+//            }
+//            preferredMap?.bindings?.entries?.map { (name, policyClass) ->
+//                BindingCompletionItem(name, policyClass, preferredMap.namespace)
+//            } ?: index.allBindings()
+            emptyList()
         }
 
         bindings.forEach { item ->

@@ -10,6 +10,7 @@ import com.jetbrains.php.lang.psi.elements.MethodReference
 import com.jetbrains.php.lang.psi.elements.PhpClass
 import com.jetbrains.php.lang.psi.elements.PhpReference
 import com.jetbrains.php.lang.psi.elements.StringLiteralExpression
+import org.jetbrains.builtInWebServer.findIndexFile
 
 /**
  * Handles Cmd+Click on the ability string inside ->can('ability', subject),
@@ -76,6 +77,8 @@ class CustomPolicyGotoDeclarationHandler : GotoDeclarationHandler {
     ): PhpClass? {
         param ?: return null
         val index = PolicyIndexLoader.load(project)
+
+        index.findMapForFile(relativeFilePath) ?: return null
 
         val policyInfo = when {
             // 'booking' — look up by route-scoped binding name

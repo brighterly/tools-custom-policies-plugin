@@ -1,4 +1,4 @@
-<idea-plugin>
+<idea-plugin require-restart="false">
     <id>com.brighterly.custom-policy-navigator</id>
     <name>Laravel Custom Policy Navigator</name>
     <vendor email="dev@brighterly.com" url="https://brighterly.com">Brighterly</vendor>
@@ -11,7 +11,7 @@
     - Autocomplete for ability names and binding names, scoped to the current route group
     - Configurable path to policy-index.json (Settings → Tools → Custom Policy Navigator)
     - One-click index reload without restarting the IDE
-    ]]></description>
+    ]]></description>зрз
 
     <depends>com.jetbrains.php</depends>
     <depends>com.intellij.modules.platform</depends>

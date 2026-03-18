@@ -209,8 +209,8 @@ object PsiPolicyResolver {
 
         // Strategy 2: deprecated getAllSubclasses (reliable, widely available)
         try {
-            @Suppress("DEPRECATION")
-            val result2 = phpIndex.getAllSubclasses(fqnBare).toList()
+            val result2 = phpIndex.getDirectSubclasses(fqnBare).toList()
+
             diag.appendLine("Strategy 2 (getAllSubclasses '$fqnBare'): found ${result2.size}")
             if (result2.isNotEmpty()) return result2
         } catch (e: Exception) {

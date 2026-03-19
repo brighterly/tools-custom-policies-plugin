@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <!-- Background rounded square -->
+  <rect width="40" height="40" rx="8" fill="#FF2D20"/>
+
+  <!-- Shield body -->
+  <path d="M20 7 L30 11 L30 20 C30 26 25 30.5 20 33 C15 30.5 10 26 10 20 L10 11 Z"
+        fill="#FFFFFF" fill-opacity="0.15"/>
+
+  <!-- Shield outline -->
+  <path d="M20 7 L30 11 L30 20 C30 26 25 30.5 20 33 C15 30.5 10 26 10 20 L10 11 Z"
+        fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <!-- Navigation arrow (right-pointing) inside shield -->
+  <path d="M15 20 L22 20 M19 16.5 L22.5 20 L19 23.5"
+        fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

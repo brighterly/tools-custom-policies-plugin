@@ -4,7 +4,10 @@ import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import com.jetbrains.php.PhpIndex
+import com.jetbrains.php.lang.psi.elements.ArrayCreationExpression
+import com.jetbrains.php.lang.psi.elements.ArrayHashElement
 import com.jetbrains.php.lang.psi.elements.ClassConstantReference
 import com.jetbrains.php.lang.psi.elements.MethodReference
 import com.jetbrains.php.lang.psi.elements.PhpClass
@@ -80,16 +83,21 @@ class CustomPolicyGotoDeclarationHandler : GotoDeclarationHandler {
 
         index.findMapForFile(relativeFilePath) ?: return null
 
+        // Route::can('ability', ['binding1', 'binding2']) — array form passes the first
+        // entry as the subject; remaining entries are extra args to the policy method.
+        val subjectElement: PsiElement? =
+            if (param is ArrayCreationExpression) firstArrayElement(param) else param
+
         val policyInfo = when {
             // 'booking' — look up by route-scoped binding name
-            param is StringLiteralExpression -> {
-                val bindingName = param.contents.takeIf { it.isNotBlank() } ?: return null
+            subjectElement is StringLiteralExpression -> {
+                val bindingName = subjectElement.contents.takeIf { it.isNotBlank() } ?: return null
                 index.resolvePolicy(relativeFilePath, bindingName)
                     ?: index.getPolicyForModel(toFqn(bindingName))
             }
             // Booking::class (imported) or App\Models\Booking::class (FQN) — look up by model FQN
-            param is ClassConstantReference && param.name == "class" -> {
-                val modelFqn = resolveClassRefFqn(param, project) ?: return null
+            subjectElement is ClassConstantReference && subjectElement.name == "class" -> {
+                val modelFqn = resolveClassRefFqn(subjectElement, project) ?: return null
                 index.resolvePolicyForModel(relativeFilePath, modelFqn)
                     ?: index.getPolicyForModel(modelFqn)
             }
@@ -145,6 +153,28 @@ class CustomPolicyGotoDeclarationHandler : GotoDeclarationHandler {
     /** PhpIndex.getClassesByFQN() requires a leading backslash. */
     private fun normalizeFqn(fqn: String): String =
         if (fqn.startsWith("\\")) fqn else "\\$fqn"
+
+    /**
+     * Returns the first value element of an array literal — supports both sequential
+     * arrays (`['a', 'b']`) and keyed arrays (`['x' => 'a']`). Skips brackets/commas
+     * and finds the inner StringLiteralExpression / ClassConstantReference if the
+     * element is wrapped in a PhpPsiElement node.
+     */
+    private fun firstArrayElement(arr: ArrayCreationExpression): PsiElement? {
+        for (child in arr.children) {
+            val candidate: PsiElement? = when (child) {
+                is ArrayHashElement -> child.value
+                is StringLiteralExpression, is ClassConstantReference -> child
+                else -> PsiTreeUtil.findChildOfAnyType(
+                    child,
+                    StringLiteralExpression::class.java,
+                    ClassConstantReference::class.java,
+                )
+            }
+            if (candidate != null) return candidate
+        }
+        return null
+    }
 
     /** Turns a bare name like 'Booking' into '\App\Models\Booking'; leaves full FQNs untouched. */
     private fun toFqn(name: String): String = when {

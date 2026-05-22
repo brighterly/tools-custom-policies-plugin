@@ -11,7 +11,7 @@
     - Autocomplete for ability names and binding names, scoped to the current route group
     - Configurable path to policy-index.json (Settings → Tools → Custom Policy Navigator)
     - One-click index reload without restarting the IDE
-    ]]></description>зрз
+    ]]></description>
 
     <depends>com.jetbrains.php</depends>
     <depends>com.intellij.modules.platform</depends>

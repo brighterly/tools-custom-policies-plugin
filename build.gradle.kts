@@ -2,10 +2,11 @@ plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.1.21"
     id("org.jetbrains.intellij.platform") version "2.13.1"
+    id("org.jetbrains.changelog") version "2.2.1"
 }
 
 group = "com.brighterly"
-version = "1.0.3"
+version = "1.0.4"
 
 repositories {
     mavenCentral()
@@ -29,6 +30,16 @@ intellijPlatform {
         ideaVersion {
             sinceBuild = "233"
         }
+        changeNotes = provider {
+            with(changelog) {
+                renderItem(
+                    (getOrNull(project.version.toString()) ?: getUnreleased())
+                        .withHeader(false)
+                        .withEmptySections(false),
+                    org.jetbrains.changelog.Changelog.OutputType.HTML,
+                )
+            }
+        }
     }
 
     signing {
@@ -40,6 +51,14 @@ intellijPlatform {
     publishing {
         token = providers.environmentVariable("PUBLISH_TOKEN")
     }
+}
+
+changelog {
+    version = project.version.toString()
+    path = file("CHANGELOG.md").absolutePath
+    header = provider { "[${project.version}] - ${org.jetbrains.changelog.date()}" }
+    groups = listOf("Added", "Changed", "Fixed")
+    repositoryUrl = "https://github.com/brighterly/tools-laravel-policies-plugin"
 }
 
 tasks {

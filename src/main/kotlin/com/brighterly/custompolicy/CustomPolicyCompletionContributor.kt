@@ -7,7 +7,11 @@ import com.intellij.openapi.project.Project
 import com.intellij.patterns.PlatformPatterns
 import com.jetbrains.php.PhpIndex
 import com.intellij.util.ProcessingContext
+import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import com.jetbrains.php.PhpIcons
+import com.jetbrains.php.lang.psi.elements.ArrayCreationExpression
+import com.jetbrains.php.lang.psi.elements.ArrayHashElement
 import com.jetbrains.php.lang.psi.elements.ClassConstantReference
 import com.jetbrains.php.lang.psi.elements.MethodReference
 import com.jetbrains.php.lang.psi.elements.PhpClass
@@ -43,26 +47,41 @@ class CustomPolicyCompletionProvider : CompletionProvider<CompletionParameters>(
         // PSI: leaf -> StringLiteralExpression -> ParameterList -> MethodReference
         if (parent !is StringLiteralExpression) return
 
+        val project = position.project
+        val relativeFilePath = getRelativePath(parameters, project)
+
+        // Case A: string lives inside an array literal — ->can('ability', ['binding', ...])
+        // Suggest bindings for any string element of that array.
+        val enclosingArray = PsiTreeUtil.getParentOfType(parent, ArrayCreationExpression::class.java)
+        if (enclosingArray != null) {
+            val arrayCall = enclosingArray.parent?.parent as? MethodReference
+            if (arrayCall?.name == "can" && arrayCall.parameters.getOrNull(1) === enclosingArray) {
+                addBindingCompletions(relativeFilePath, project, result)
+                return
+            }
+        }
+
         val methodCall = parent.parent?.parent as? MethodReference ?: return
         if (methodCall.name != "can") return
 
         val params = methodCall.parameters
         val paramIndex = params.indexOf(parent)
-        val project = position.project
-        val relativeFilePath = getRelativePath(parameters, project)
 
         when (paramIndex) {
             0 -> {
                 // First param: suggest ability names, scoped to the subject in param 2.
-                // The subject can be a binding string ('booking') or a ::class constant.
+                // The subject can be a binding string ('booking'), a ::class constant,
+                // or an array literal whose first element is the subject (Route::can form).
                 val param1 = params.getOrNull(1)
+                val subject: PsiElement? =
+                    if (param1 is ArrayCreationExpression) firstArrayElement(param1) else param1
                 when {
-                    param1 is StringLiteralExpression -> {
-                        val bindingName = param1.contents.takeIf { it.isNotBlank() } ?: return
+                    subject is StringLiteralExpression -> {
+                        val bindingName = subject.contents.takeIf { it.isNotBlank() } ?: return
                         addAbilityCompletions(relativeFilePath, bindingName, project, result)
                     }
-                    param1 is ClassConstantReference && param1.name == "class" -> {
-                        val modelFqn = resolveClassRefFqn(param1, project) ?: return
+                    subject is ClassConstantReference && subject.name == "class" -> {
+                        val modelFqn = resolveClassRefFqn(subject, project) ?: return
                         addAbilityCompletionsForModel(relativeFilePath, modelFqn, project, result)
                     }
                 }
@@ -72,6 +91,26 @@ class CustomPolicyCompletionProvider : CompletionProvider<CompletionParameters>(
                 addBindingCompletions(relativeFilePath, project, result)
             }
         }
+    }
+
+    /**
+     * Returns the first value element of an array literal — supports sequential and keyed
+     * arrays. Used to resolve the policy subject in Route::can('ability', ['binding', ...]).
+     */
+    private fun firstArrayElement(arr: ArrayCreationExpression): PsiElement? {
+        for (child in arr.children) {
+            val candidate: PsiElement? = when (child) {
+                is ArrayHashElement -> child.value
+                is StringLiteralExpression, is ClassConstantReference -> child
+                else -> PsiTreeUtil.findChildOfAnyType(
+                    child,
+                    StringLiteralExpression::class.java,
+                    ClassConstantReference::class.java,
+                )
+            }
+            if (candidate != null) return candidate
+        }
+        return null
     }
 
     private fun getRelativePath(parameters: CompletionParameters, project: Project): String {

@@ -1,12 +1,12 @@
 plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.1.21"
-    id("org.jetbrains.intellij.platform") version "2.13.1"
+    id("org.jetbrains.intellij.platform") version "2.19.0"
     id("org.jetbrains.changelog") version "2.2.1"
 }
 
 group = "com.brighterly"
-version = "1.0.4"
+version = "1.0.5"
 
 repositories {
     mavenCentral()
@@ -39,6 +39,13 @@ intellijPlatform {
                     org.jetbrains.changelog.Changelog.OutputType.HTML,
                 )
             }
+        }
+    }
+
+    pluginVerification {
+        ides {
+            recommended()
+            create("PS", "2026.2.2")
         }
     }
 
